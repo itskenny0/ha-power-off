@@ -1,0 +1,441 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HA Power — Settings</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel-2: #1c232c;
+    --border: #30363d;
+    --text: #e6edf3;
+    --mute: #8b949e;
+    --accent: #ffb347;
+    --accent-dim: #b06b00;
+    --ok: #3fb950;
+    --warn: #d29922;
+    --err: #f85149;
+    --radius: 10px;
+    --mono: ui-monospace, "Cascadia Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 32px;
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+  }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 {
+    font-size: 26px; margin: 0 0 2px 0; letter-spacing: -0.01em;
+    display: flex; align-items: baseline; gap: 10px;
+  }
+  h1 small {
+    font-size: 11px; font-weight: 600; letter-spacing: 0.12em;
+    color: var(--accent); text-transform: uppercase;
+  }
+  .sub { color: var(--mute); margin: 0 0 24px 0; }
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px; margin-bottom: 16px;
+  }
+  .card h2 { margin: 0 0 4px 0; font-size: 15px; font-weight: 600; }
+  .card .desc { color: var(--mute); font-size: 13px; margin: 0 0 16px 0; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  label { display: block; font-size: 12px; color: var(--mute); margin-bottom: 4px; }
+  input[type=text], input[type=number], input[type=url] {
+    background: var(--panel-2); color: var(--text);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 8px 10px; font: inherit; width: 100%; min-width: 0;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  button {
+    background: var(--accent); color: #1a0f00; border: 0;
+    padding: 8px 14px; border-radius: 6px; font-weight: 600;
+    cursor: pointer; font: inherit;
+  }
+  button.ghost {
+    background: transparent; color: var(--text);
+    border: 1px solid var(--border);
+  }
+  button.danger {
+    background: transparent; color: var(--err);
+    border: 1px solid var(--border);
+  }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; padding: 3px 10px; border-radius: 999px;
+    border: 1px solid var(--border); white-space: nowrap;
+  }
+  .pill::before {
+    content: ''; width: 7px; height: 7px; border-radius: 50%;
+    background: var(--mute);
+  }
+  .pill.ok::before { background: var(--ok); }
+  .pill.err::before { background: var(--err); }
+  .pill.warn::before { background: var(--warn); }
+  .pill.mode {
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .pill.mode::before { display: none; }
+  .stack > * + * { margin-top: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .toggle {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 0;
+  }
+  .toggle + .toggle { border-top: 1px solid var(--border); }
+  .switch { position: relative; width: 38px; height: 22px; }
+  .switch input { display: none; }
+  .switch span {
+    position: absolute; inset: 0; background: var(--panel-2);
+    border: 1px solid var(--border); border-radius: 999px; cursor: pointer;
+    transition: background .15s;
+  }
+  .switch span::after {
+    content: ''; position: absolute; left: 2px; top: 2px;
+    width: 16px; height: 16px; border-radius: 50%; background: var(--text);
+    transition: transform .15s;
+  }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::after { transform: translateX(16px); background: #1a0f00; }
+  .auth-status {
+    min-height: 22px; font-size: 13px; color: var(--mute);
+  }
+  .auth-status.err { color: var(--err); }
+  .auth-status.ok { color: var(--ok); }
+  details { margin-top: 8px; }
+  details summary { cursor: pointer; color: var(--mute); }
+  pre.logs {
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px; font-size: 12px;
+    max-height: 240px; overflow: auto; margin: 8px 0 0 0;
+    font-family: var(--mono);
+  }
+  .footer { color: var(--mute); font-size: 12px; text-align: center; margin-top: 16px; }
+
+  /* Entity catalogue */
+  .ents {
+    display: grid; grid-template-columns: 1fr; gap: 6px;
+    margin-top: 12px;
+  }
+  .ent {
+    display: grid; grid-template-columns: 18px 1fr auto; gap: 10px;
+    align-items: center; padding: 8px 10px;
+    background: var(--panel-2); border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .ent .glyph {
+    width: 18px; height: 18px; display: inline-block;
+    color: var(--accent);
+  }
+  .ent code {
+    font-family: var(--mono); font-size: 12px; color: var(--text);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ent .lbl { color: var(--text); }
+  .ent.sensor .glyph { color: var(--mute); }
+  .section-head {
+    display: flex; align-items: center; gap: 10px; margin: 14px 0 6px 0;
+    font-size: 12px; text-transform: uppercase; letter-spacing: 0.12em;
+    color: var(--mute);
+  }
+  .section-head::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>HA Power <small>Windows ↔ Home Assistant</small></h1>
+<p class="sub">Exposes shutdown, reboot, suspend, hibernate, lock, and display-off as Home Assistant buttons, and publishes uptime, idle, user, CPU, memory, and disk as sensors.</p>
+
+<div class="card">
+  <div class="row" style="justify-content:space-between">
+    <div>
+      <h2 style="margin:0">Status</h2>
+      <p class="desc" id="statusLine">Loading…</p>
+    </div>
+    <div class="row" style="gap: 8px">
+      <span id="modePill" class="pill mode">tray</span>
+      <span id="statusPill" class="pill">connecting</span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="onboardCard">
+  <h2>Connect to Home Assistant</h2>
+  <p class="desc">Enter the URL of your Home Assistant instance. We'll open a new tab so you can log in and authorise this app. No password is ever sent through this app.</p>
+  <div class="stack">
+    <div>
+      <label for="hassUrl">Home Assistant URL</label>
+      <input id="hassUrl" type="url" placeholder="https://homeassistant.local:8123">
+    </div>
+    <div class="row">
+      <button id="connectBtn">Authorise…</button>
+      <span class="auth-status" id="authStatus"></span>
+    </div>
+  </div>
+</div>
+
+<div class="card" id="connectedCard" style="display:none">
+  <h2>Connected</h2>
+  <p class="desc">Connected to <code id="hassUrlConnected"></code>.</p>
+  <div class="row">
+    <button class="ghost" id="reconnectBtn">Reconnect</button>
+    <button class="danger" id="disconnectBtn">Disconnect / reset</button>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Entities published to Home Assistant</h2>
+  <p class="desc">These are derived from the host slug below. Buttons fire local Windows actions when pressed in HA; sensors update on every poll.</p>
+
+  <div class="section-head">Buttons</div>
+  <div class="ents" id="buttonEnts"></div>
+
+  <div class="section-head">Sensors</div>
+  <div class="ents" id="sensorEnts"></div>
+
+  <div class="grid2" style="margin-top: 16px">
+    <div>
+      <label for="hostSlug">Host slug (entity suffix)</label>
+      <input id="hostSlug" type="text" placeholder="auto-derived from hostname">
+    </div>
+    <div>
+      <label for="interval">Sensor refresh (seconds)</label>
+      <input id="interval" type="number" min="5" max="600" value="15">
+    </div>
+  </div>
+  <div class="row" style="margin-top: 12px">
+    <button id="saveBtn">Save</button>
+    <span id="saveMsg" class="auth-status"></span>
+  </div>
+</div>
+
+<div class="card">
+  <h2>Behaviour</h2>
+  <div class="toggle">
+    <div>
+      <div>Run at login (tray)</div>
+      <div class="desc" style="margin:0">Launch the tray icon automatically when you sign in to Windows. Ignored when running as a service.</div>
+    </div>
+    <label class="switch"><input type="checkbox" id="startupToggle"><span></span></label>
+  </div>
+  <div class="toggle">
+    <div>
+      <div>Install as Windows service</div>
+      <div class="desc" style="margin:0">Runs at boot as LocalSystem (before any user logs in). Disables the tray. Survives sign-out. Requires admin.</div>
+    </div>
+    <label class="switch"><input type="checkbox" id="serviceToggle"><span></span></label>
+  </div>
+</div>
+
+<details>
+  <summary>Diagnostics</summary>
+  <pre class="logs" id="logs">loading…</pre>
+</details>
+
+<div class="footer">Listening on <code id="myUrl"></code>. You can close this tab; the app keeps running.</div>
+
+</div>
+<script>
+const $ = (id) => document.getElementById(id);
+
+const POWER_BUTTONS = [
+  { action: "shutdown",    label: "Shut down",          icon: "⏻" },
+  { action: "reboot",      label: "Reboot",             icon: "↻" },
+  { action: "suspend",     label: "Suspend",            icon: "☾" },
+  { action: "hibernate",   label: "Hibernate",          icon: "❄" },
+  { action: "lock",        label: "Lock workstation",   icon: "🔒" },
+  { action: "display_off", label: "Turn off displays",  icon: "▭" },
+];
+const SENSORS = [
+  { suffix: "uptime",     label: "Uptime",            unit: "s" },
+  { suffix: "last_boot",  label: "Last boot",         unit: "" },
+  { suffix: "user",       label: "Logged-in user",    unit: "" },
+  { suffix: "idle",       label: "Idle time",         unit: "s" },
+  { suffix: "cpu",        label: "CPU",               unit: "%" },
+  { suffix: "memory",     label: "Memory",            unit: "%" },
+  { suffix: "disk",       label: "Disk",              unit: "%" },
+];
+
+function renderEntities(slug) {
+  if (!slug) slug = "<host>";
+  const btnHTML = POWER_BUTTONS.map(b => `
+    <div class="ent button">
+      <span class="glyph">${b.icon}</span>
+      <span class="lbl">${b.label}</span>
+      <code>input_button.windows_${b.action}_${slug}</code>
+    </div>
+  `).join("");
+  const senHTML = SENSORS.map(s => `
+    <div class="ent sensor">
+      <span class="glyph">•</span>
+      <span class="lbl">${s.label}${s.unit ? ` <span style="color:var(--mute)">(${s.unit})</span>` : ""}</span>
+      <code>sensor.windows_${s.suffix}_${slug}</code>
+    </div>
+  `).join("");
+  $("buttonEnts").innerHTML = btnHTML;
+  $("sensorEnts").innerHTML = senHTML;
+}
+
+async function refreshStatus() {
+  try {
+    const st = await (await fetch('/api/status')).json();
+    $('statusLine').textContent = st.message || (st.connected ? 'Connected' : 'Not connected');
+    const pill = $('statusPill');
+    pill.className = 'pill ' + (st.connected ? 'ok' : (st.message?.startsWith('Error') ? 'err' : 'warn'));
+    pill.textContent = st.connected ? 'connected' : (st.message?.startsWith('Authorising') ? 'authorising' : 'disconnected');
+    $('modePill').textContent = st.mode || 'tray';
+  } catch (e) { /* server gone */ }
+}
+
+async function refreshConfig() {
+  const cfg = await (await fetch('/api/config')).json();
+  $('hostSlug').value = cfg.host_slug || '';
+  $('interval').value = cfg.sensor_interval_sec || 15;
+  $('startupToggle').checked = !!cfg.run_at_startup;
+  $('serviceToggle').checked = !!cfg.service_mode;
+  if (cfg.home_assistant_url) {
+    $('onboardCard').style.display = 'none';
+    $('connectedCard').style.display = '';
+    $('hassUrlConnected').textContent = cfg.home_assistant_url;
+  } else {
+    $('onboardCard').style.display = '';
+    $('connectedCard').style.display = 'none';
+  }
+  renderEntities(cfg.host_slug);
+}
+
+async function refreshLogs() {
+  try {
+    const r = await (await fetch('/api/logs')).json();
+    $('logs').textContent = (r.lines || []).slice(-100).join('\n') || '(no logs yet)';
+  } catch {}
+}
+
+$('connectBtn').addEventListener('click', async () => {
+  const url = $('hassUrl').value.trim();
+  if (!url) { $('authStatus').textContent = 'Enter a URL first.'; return; }
+  $('authStatus').className = 'auth-status';
+  $('authStatus').textContent = 'Starting…';
+  $('connectBtn').disabled = true;
+  try {
+    const r = await fetch('/api/authorize', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({hass_url: url})
+    });
+    if (!r.ok) throw new Error(await r.text());
+    const es = new EventSource('/api/authorize/stream');
+    es.onmessage = (ev) => {
+      try {
+        const m = JSON.parse(ev.data);
+        if (m.stage === 'auth_url') {
+          // Service mode pushes the URL here so the user's own browser
+          // opens it (the server's session-0 process can't).
+          window.open(m.text, '_blank');
+          $('authStatus').textContent = 'Waiting for authorization in browser…';
+          return;
+        }
+        $('authStatus').textContent = m.text;
+        $('authStatus').className = 'auth-status ' + (m.stage === 'error' ? 'err' : (m.stage === 'success' ? 'ok' : ''));
+        if (m.stage === 'success') {
+          es.close();
+          setTimeout(() => { refreshConfig(); refreshStatus(); }, 400);
+          $('connectBtn').disabled = false;
+        } else if (m.stage === 'error') {
+          es.close();
+          $('connectBtn').disabled = false;
+        }
+      } catch {}
+    };
+    es.addEventListener('done', () => { es.close(); $('connectBtn').disabled = false; });
+    es.onerror = () => { es.close(); $('connectBtn').disabled = false; };
+  } catch (e) {
+    $('authStatus').className = 'auth-status err';
+    $('authStatus').textContent = e.message || String(e);
+    $('connectBtn').disabled = false;
+  }
+});
+
+$('saveBtn').addEventListener('click', async () => {
+  const body = {
+    host_slug: $('hostSlug').value.trim(),
+    sensor_interval_sec: parseInt($('interval').value, 10) || 15,
+  };
+  $('saveMsg').className = 'auth-status';
+  $('saveMsg').textContent = 'Saving…';
+  const r = await fetch('/api/config', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify(body)
+  });
+  if (r.ok) {
+    $('saveMsg').className = 'auth-status ok';
+    $('saveMsg').textContent = 'Saved. Reconnecting…';
+    await fetch('/api/reconnect', {method:'POST'});
+    setTimeout(() => { refreshStatus(); refreshConfig(); }, 600);
+  } else {
+    $('saveMsg').className = 'auth-status err';
+    $('saveMsg').textContent = await r.text();
+  }
+});
+
+$('startupToggle').addEventListener('change', async (e) => {
+  await fetch('/api/startup', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({enable: e.target.checked})
+  });
+});
+
+$('serviceToggle').addEventListener('change', async (e) => {
+  const enable = e.target.checked;
+  if (enable && !confirm('Install as a Windows service?\n\nThis will run at boot as LocalSystem and stop the current tray. You may need to reopen Settings from the Start menu shortcut afterwards.')) {
+    e.target.checked = false;
+    return;
+  }
+  if (!enable && !confirm('Uninstall the Windows service?\n\nThe app will switch back to running from the tray on next sign-in.')) {
+    e.target.checked = true;
+    return;
+  }
+  const r = await fetch('/api/service-mode', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({enable})
+  });
+  if (!r.ok) {
+    alert(await r.text());
+    e.target.checked = !enable;
+    return;
+  }
+  // After flipping, the runtime may exit and a new one (service or tray)
+  // takes over on a different port. Tell the user.
+  alert(enable
+    ? 'Service installed. This tab will become stale once the tray exits — reopen Settings from Start menu.'
+    : 'Service removed. The tray will start on next sign-in (or run ha-power.exe manually).'
+  );
+});
+
+$('reconnectBtn')?.addEventListener('click', async () => {
+  await fetch('/api/reconnect', {method:'POST'});
+  setTimeout(refreshStatus, 400);
+});
+
+$('disconnectBtn')?.addEventListener('click', async () => {
+  if (!confirm('Disconnect and forget the saved token? You will need to re-authorise.')) return;
+  await fetch('/api/disconnect', {method:'POST'});
+  setTimeout(() => { refreshConfig(); refreshStatus(); }, 400);
+});
+
+$('myUrl').textContent = location.host;
+
+renderEntities('');
+refreshStatus();
+refreshConfig();
+refreshLogs();
+setInterval(refreshStatus, 1500);
+setInterval(refreshLogs, 3000);
+</script>
+</body>
+</html>

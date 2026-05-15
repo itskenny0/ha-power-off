@@ -1,0 +1,12 @@
+bin/
+dist/
+*.exe
+*.log
+*.syso
+
+# Reference project — not part of the fork.
+ha-windows-volume/
+
+# IDE
+.vscode/
+.idea/
